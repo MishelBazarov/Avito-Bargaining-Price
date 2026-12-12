@@ -1,0 +1,8 @@
+/data/
+/models/
+/artifacts/
+/answer.csv
+/.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
