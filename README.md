@@ -5,9 +5,9 @@
 запись суммы из реплики покупателя или `NONE`. Суммы скидки, доставки и доплаты
 при обмене сами по себе не считаются ценой покупки.
 
-Лучший результат на Stepik — **0,89783 макро-F1**. Он получен после дообучения
-FRED-T5 с LoRA на объединённых `train.csv` и `val.csv`. До объединения
-адаптер для этого запуска выбрали по макро-F1 на отложенной выборке.
+Лучший результат на Stepik — **0,89783 макро-F1**. Его получил адаптер `tv3`
+после дообучения FRED-T5 с LoRA на объединённых `train.csv` и `val.csv`.
+До объединения исходный адаптер выбрали по макро-F1 на отложенной выборке.
 
 ## Подготовка
 
@@ -55,8 +55,8 @@ python evaluate.py --adapter artifacts/fred-lora-v2 --output-dir artifacts/valid
 
 ```bash
 python train.py --include-val --init-adapter artifacts/fred-lora-v2 --epochs 1 \
-  --output-dir artifacts/fred-lora-train-val
-python make_answer.py --adapter artifacts/fred-lora-train-val \
+  --output-dir artifacts/tv3
+python make_answer.py --adapter artifacts/tv3 \
   --data data/test.csv --output answer.csv
 ```
 
@@ -125,7 +125,7 @@ python make_answer.py --adapter artifacts/fred-lora-train-val \
 | Вариант | Goods | Transport | Realty | Services | Макро-F1 |
 |---|---:|---:|---:|---:|---:|
 | После второй эпохи на train | 0,945 | 0,946 | 0,884 | 0,804 | 0,89481 |
-| Дополнительная эпоха на train + val | 0,944 | 0,955 | 0,889 | 0,804 | 0,89783 |
+| tv3, дополнительная эпоха на train + val | 0,944 | 0,955 | 0,889 | 0,804 | 0,89783 |
 
 После объединения выросли F1 в Transport и Realty. Services осталась самой
 сложной категорией с F1 около 0,804.
