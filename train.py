@@ -1,4 +1,4 @@
-"""Дообучить FRED на train.csv и сохранить адаптер LoRA."""
+"""Дообучить FRED на размеченных диалогах и сохранить адаптер LoRA."""
 
 import argparse
 import json
@@ -36,6 +36,9 @@ def parse_args() -> argparse.Namespace:
     add_model_options(parser)
     parser.add_argument("--train", type=Path, default=PROJECT_DIR / "data" / "train.csv")
     parser.add_argument("--val", type=Path, default=PROJECT_DIR / "data" / "val.csv")
+    parser.add_argument(
+        "--include-val", action="store_true", help="Добавить размеченные диалоги val в обучение."
+    )
     parser.add_argument("--output-dir", type=Path, default=ADAPTER_DIR)
     parser.add_argument(
         "--init-adapter", type=Path, help="Начать с весов сохранённого адаптера LoRA."
@@ -124,8 +127,11 @@ def main() -> None:
     device = resolve_device(args.device)
     dtype = resolve_dtype(device, args.precision)
 
-    # Диалоги val нужны для поиска пересечений. Их эталоны не читаем.
-    examples, data_report = read_training_examples(args.train, read_dialogues(args.val))
+    if args.include_val:
+        # При совпадении переписки и метки сохраняем экземпляр из val.
+        examples, data_report = read_training_examples(args.val, [], additional_path=args.train)
+    else:
+        examples, data_report = read_training_examples(args.train, read_dialogues(args.val))
     print(json.dumps(data_report, ensure_ascii=False), flush=True)
     if not examples:
         raise ValueError("После подготовки не осталось обучающих примеров.")
@@ -168,6 +174,7 @@ def main() -> None:
     run = {
         "base_model": BASE_MODEL_ID if args.base_model.resolve() == BASE_MODEL_DIR else args.base_model.name,
         "init_adapter": args.init_adapter.name if args.init_adapter is not None else None,
+        "include_val": args.include_val,
         "max_input_tokens": args.max_input_tokens,
         "max_output_tokens": MAX_OUTPUT_TOKENS,
         "seed": args.seed,

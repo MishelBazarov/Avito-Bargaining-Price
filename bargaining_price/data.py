@@ -114,9 +114,9 @@ def read_targets(path: Path) -> dict[str, str]:
 
 
 def read_training_examples(
-    path: Path, validation_dialogues: list[Dialogue]
+    path: Path, validation_dialogues: list[Dialogue], *, additional_path: Path | None = None
 ) -> tuple[list[tuple[Dialogue, str]], dict[str, int]]:
-    """Оставляет однозначные обучающие примеры без повторов и пересечений с val."""
+    """Читает размеченные файлы и исключает повторы, конфликты и отложенные диалоги."""
     by_chat_id: dict[str, list[tuple[Dialogue, str]]] = {}
     counts = dict(
         input_rows=0,
@@ -126,12 +126,14 @@ def read_training_examples(
         validation_overlap_rows=0,
         training_rows=0,
     )
-    for line, row in _read_rows(path, DIALOGUE_FIELDS | {"target"}):
-        location = f"{path}, line {line}"
-        dialogue = _read_dialogue(row, location)
-        target = _read_nonempty(row["target"], "target", location)
-        by_chat_id.setdefault(dialogue.chat_id, []).append((dialogue, target))
-        counts["input_rows"] += 1
+    paths = (path,) if additional_path is None else (path, additional_path)
+    for source in paths:
+        for line, row in _read_rows(source, DIALOGUE_FIELDS | {"target"}):
+            location = f"{source}, line {line}"
+            dialogue = _read_dialogue(row, location)
+            target = _read_nonempty(row["target"], "target", location)
+            by_chat_id.setdefault(dialogue.chat_id, []).append((dialogue, target))
+            counts["input_rows"] += 1
 
     validation_messages = {dialogue.messages for dialogue in validation_dialogues}
     seen = set()
